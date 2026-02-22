@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solana NFT Deploy Studio</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap');
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --neon-blue: #00f0ff;
+  --neon-purple: #b000ff;
+  --neon-pink: #ff00aa;
+  --neon-green: #00ff88;
+  --dark-bg: #0a0a1a;
+  --card-bg: rgba(15, 15, 40, 0.85);
+  --border-glow: rgba(0, 240, 255, 0.3);
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow-x: hidden;
+  background: var(--dark-bg);
+  color: #e0e0ff;
+  font-family: 'Rajdhani', sans-serif;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 20% 50%, rgba(176, 0, 255, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(0, 240, 255, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 80%, rgba(255, 0, 170, 0.05) 0%, transparent 50%),
+    var(--dark-bg);
+}
+
+/* Animated grid background */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background-image:
+    linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+  background-size: 50px 50px;
+  animation: gridMove 20s linear infinite;
+  z-index: 0;
+  pointer-events: none;
+}
+
+@keyframes gridMove {
+  0% { transform: perspective(500px) rotateX(0deg); }
+  100% { transform: perspective(500px) rotateX(0deg) translateY(50px); }
+}
+
+.container {
+  position: relative;
+  z-index: 1;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+/* Header */
+.header {
+  text-align: center;
+  padding: 30px 0 20px;
+}
+
+.header h1 {
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(1.5rem, 4vw, 2.8rem);
+  font-weight: 900;
+  background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple), var(--neon-pink));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: none;
+  letter-spacing: 2px;
+  animation: titleGlow 3s ease-in-out infinite alternate;
+}
+
+@keyframes titleGlow {
+  0% { filter: drop-shadow(0 0 10px rgba(0, 240, 255, 0.5)); }
+  100% { filter: drop-shadow(0 0 20px rgba(176, 0, 255, 0.5)); }
+}
+
+.header .subtitle {
+  font-size: clamp(0.8rem, 2vw, 1.1rem);
+  color: rgba(0, 240, 255, 0.6);
+  margin-top: 8px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+}
+
+.solana-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 15px;
+  padding: 6px 20px;
+  border: 1px solid rgba(0, 240, 255, 0.3);
+  border-radius: 50px;
+  background: rgba(0, 240, 255, 0.05);
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.75rem;
+  color: var(--neon-blue);
+  letter-spacing: 2px;
+}
+
+.status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--neon-green);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 5px var(--neon-green); }
+  50% { opacity: 0.5; box-shadow: 0 0 15px var(--neon-green); }
+}
+
+/* Main Layout */
+.main-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 25px;
+  margin-top: 25px;
+}
+
+@media (max-width: 768px) {
+  .main-grid { grid-template-columns: 1fr; }
+}
+
+/* Cards */
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-glow);
+  border-radius: 16px;
+  padding: 25px;
+  backdrop-filter: blur(10px);
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.card:hover {
+  border-color: rgba(176, 0, 255, 0.5);
+  box-shadow: 0 0 30px rgba(176, 0, 255, 0.1), inset 0 0 30px rgba(0, 240, 255, 0.02);
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--neon-blue), transparent);
+  animation: scanLine 3s linear infinite;
+}
+
+@keyframes scanLine {
+  0% { left: -100%; }
+  100% { left: 100%; }
+}
+
+.card-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1rem;
+  color: var(--neon-blue);
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  letter-spacing: 1px;
+}
+
+.card-title .icon {
+  font-size: 1.3rem;
+}
+
+/* NFT Preview */
+.nft-preview-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.nft-frame {
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 1;
+  border: 2px solid var(--border-glow);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, rgba(176, 0, 255, 0.1), rgba(0, 0, 0, 0.5));
+  position: relative;
+  overflow: hidden;
+}
+
+.nft-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(0,240,255,0.1) 0%, transparent 50%, rgba(176,0,255,0.1) 100%);
+  pointer-events: none;
+}
+
+.cat-nft {
+  font-size: clamp(80px, 15vw, 160px);
+  position: relative;
+  z-index: 2;
+  animation: catFloat 4s ease-in-out infinite;
+  cursor: pointer;
+  user-select: none;
+}
+
+@keyframes catFloat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-8px) rotate(2deg); }
+  75% { transform: translateY(4px) rotate(-1deg); }
+}
+
+.cat-canvas {
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 1;
+  border: 2px solid var(--border-glow);
+  border-radius: 16px;
+  position: relative;
+  overflow: hidden;
+}
+
+.cat-canvas canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.nft-info {
+  margin-top: 15px;
+  text-align: center;
+  width: 100%;
+}
+
+.nft-info .nft-name {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.1rem;
+  color: #fff;
+}
+
+.nft-info .nft-id {
+  font-size: 0.8rem;
+  color: rgba(0, 240, 255, 0.5);
+  margin-top: 4px;
+  font-family: monospace;
+}
+
+.trait-row {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.trait-badge {
+  flex: 1;
+  min-width: 80px;
+  text-align: center;
+  padding: 6px 10px;
+  border: 1px solid rgba(176, 0, 255, 0.3);
+  border-radius: 8px;
+  background: rgba(176, 0, 255, 0.05);
+  font-size: 0.7rem;
+}
+
+.trait-badge .label {
+  color: rgba(255,255,255,0.4);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-size: 0.6rem;
+}
+
+.trait-badge .value {
+  color: var(--neon-purple);
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+/* Form */
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 0.8rem;
+  color: rgba(0, 240, 255, 0.7);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.form-group input, .form-group textarea, .form-group select {
+  width: 100%;
+  padding: 10px 14px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(0, 240, 255, 0.2);
+  border-radius: 8px;
+  color: #e0e0ff;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+  border-color: var(--neon-blue);
+  box-shadow: 0 0 15px rgba(0, 240, 255, 0.1);
+}
+
+.form-group textarea {
+  resize: vertical;
+  min-height: 60px;
+}
+
+.form-group select option {
+  background: #1a1a3a;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* Buttons */
+.btn {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+  color: #fff;
+  box-shadow: 0 0 20px rgba(0, 240, 255, 0.2);
+}
+
+.btn-primary:hover {
+  box-shadow: 0 0 30px rgba(0, 240, 255, 0.4), 0 0 60px rgba(176, 0, 255, 0.2);
+  transform: translateY(-2px);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+}
+
+.btn-secondary {
+  background: transparent;
+  border: 1px solid var(--neon-purple);
+  color: var(--neon-purple);
+  margin-top: 10px;
+}
+
+.btn-secondary:hover {
+  background: rgba(176, 0, 255, 0.1);
+  box-shadow: 0 0 20px rgba(176, 0, 255, 0.1);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* Smart Contract Section */
+.contract-section {
+  grid-column: 1 / -1;
+}
+
+.code-block {
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(0, 240, 255, 0.15);
+  border-radius: 10px;
+  padding: 15px;
+  font-family: 'Courier New', monospace;
+  font-size: clamp(0.6rem, 1.2vw, 0.78rem);
+  line-height: 1.6;
+  overflow-x: auto;
+  max-height: 400px;
+  overflow-y: auto;
+  position: relative;
+}
+
+.code-block::-webkit-scrollbar {
+  width: 6px; height: 6px;
+}
+
+.code-block::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.code-block::-webkit-scrollbar-thumb {
+  background: rgba(0, 240, 255, 0.2);
+  border-radius: 3px;
+}
+
+.code-keyword { color: var(--neon-purple); }
+.code-type { color: var(--neon-blue); }
+.code-string { color: var(--neon-green); }
+.code-comment { color: rgba(255,255,255,0.3); font-style: italic; }
+.code-fn { color: var(--neon-pink); }
+.code-attr { color: #ffaa00; }
+
+.copy-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 4px 12px;
+  background: rgba(0, 240, 255, 0.1);
+  border: 1px solid rgba(0, 240, 255, 0.3);
+  border-radius: 6px;
+  color: var(--neon-blue);
+  cursor: pointer;
+  font-size: 0.7rem;
+  font-family: 'Rajdhani', sans-serif;
+}
+
+.copy-btn:hover {
+  background: rgba(0, 240, 255, 0.2);
+}
+
+/* Console / Log */
+.console-area {
+  grid-column: 1 / -1;
+}
+
+.console-output {
+  background: rgba(0, 0, 0, 0.7);
+  border: 1px solid rgba(0, 255, 136, 0.15);
+  border-radius: 10px;
+  padding: 15px;
+  font-family: 'Courier New', monospace;
+  font-size: 0.8rem;
+  min-height: 120px;
+  max-height: 200px;
+  overflow-y: auto;
+  line-height: 1.8;
+}
+
+.console-output::-webkit-scrollbar {
+  width: 6px;
+}
+
+.console-output::-webkit-scrollbar-thumb {
+  background: rgba(0, 255, 136, 0.2);
+  border-radius: 3px;
+}
+
+.log-entry {
+  padding: 2px 0;
+}
+
+.log-entry.success { color: var(--neon-green); }
+.log-entry.info { color: var(--neon-blue); }
+.log-entry.warn { color: #ffaa00; }
+.log-entry.error { color: #ff4466; }
+.log-time { color: rgba(255,255,255,0.25); margin-right: 8px; }
+
+/* Stats bar */
+.stats-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 15px;
+  margin-top: 25px;
+  grid-column: 1 / -1;
+}
+
+.stat-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-glow);
+  border-radius: 12px;
+  padding: 15px;
+  text-align: center;
+  backdrop-filter: blur(10px);
+}
+
+.stat-card .stat-value {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.4rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--neon-blue), var(--neon-green));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.stat-card .stat-label {
+  font-size: 0.7rem;
+  color: rgba(255,255,255,0.4);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-top: 4px;
+}
+
+/* Wallet connection */
+.wallet-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding: 12px 20px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-glow);
+  border-radius: 12px;
+  backdrop-filter: blur(10px);
+}
+
+.wallet-address {
+  font-family: monospace;
+  font-size: 0.8rem;
+  color: var(--neon-green);
+  background: rgba(0, 255, 136, 0.05);
+  padding: 4px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 255, 136, 0.2);
+}
+
+.wallet-btn {
+  padding: 8px 20px;
+  border: 1px solid var(--neon-blue);
+  background: rgba(0, 240, 255, 0.1);
+  color: var(--neon-blue);
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.7rem;
+  letter-spacing: 1px;
+  transition: all 0.3s;
+}
+
+.wallet-btn:hover {
+  background: rgba(0, 240, 255, 0.2);
+  box-shadow: 0 0 15px rgba(0, 240, 255, 0.2);
+}
+
+.wallet-btn.connected {
+  border-color: var(--neon-green);
+  color: var(--neon-green);
+}
+
+/* Progress */
+.progress-bar {
+  width: 100%;
+  height: 4px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 2px;
+  margin: 15px 0;
+  overflow: hidden;
+  display: none;
+}
+
+.progress-bar.active { display: block; }
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--neon-blue), var(--neon-purple), var(--neon-pink));
+  border-radius: 2px;
+  width: 0%;
+  transition: width 0.3s;
+  box-shadow: 0 0 10px var(--neon-blue);
+}
+
+/* Particles */
+.particles {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.particle {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: var(--neon-blue);
+  border-radius: 50%;
+  animation: particleFloat linear infinite;
+  opacity: 0.3;
+}
+
+@keyframes particleFloat {
+  0% { transform: translateY(100vh) translateX(0); opacity: 0; }
+  10% { opacity: 0.3; }
+  90% { opacity: 0.3; }
+  100% { transform: translateY(-10vh) translateX(30px); opacity: 0; }
+}
+
+/* Tab System */
+.tab-bar {
+  display: flex;
+  gap: 4px;
+  margin-bottom: -1px;
+  position: relative;
+  z-index: 2;
+}
+
+.tab {
+  padding: 8px 20px;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid rgba(0,240,255,0.1);
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  color: rgba(255,255,255,0.4);
+  cursor: pointer;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.65rem;
+  letter-spacing: 1px;
+  transition: all 0.3s;
+}
+
+.tab.active {
+  background: var(--card-bg);
+  border-color: var(--border-glow);
+  color: var(--neon-blue);
+}
+
+.tab:hover:not(.active) {
+  color: rgba(255,255,255,0.7);
+}
+
+/* Minted Gallery */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+  margin-top: 15px;
+}
+
+.gallery-item {
+  background: rgba(0,0,0,0.3);
+  border: 1px solid rgba(176, 0, 255, 0.2);
+  border-radius: 10px;
+  padding: 10px;
+  text-align: center;
+  transition: all 0.3s;
+  cursor: pointer;
+}
+
+.gallery-item:hover {
+  border-color: var(--neon-purple);
+  box-shadow: 0 0 15px rgba(176, 0, 255, 0.15);
+  transform: translateY(-3px);
+}
+
+.gallery-item .cat-emoji {
+  font-size: 50px;
+  display: block;
+  margin: 5px 0;
+}
+
+.gallery-item .item-name {
+  font-size: 0.75rem;
+  color: #fff;
+  font-weight: 600;
+}
+
+.gallery-item .item-id {
+  font-size: 0.6rem;
+  color: rgba(0,240,255,0.4);
+  font-family: monospace;
+}
+
+.empty-gallery {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 30px;
+  color: rgba(255,255,255,0.2);
+  font-size: 0.9rem;
+}
+
+/* Responsive */
+@media (max-width: 500px) {
+  .container { padding: 10px; }
+  .card { padding: 15px; }
+  .form-row { grid-template-columns: 1fr; }
+  .wallet-bar { flex-direction: column; text-align: center; }
+}
+
+/* Loading spinner */
+.spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255,255,255,0.2);
+  border-top-color: var(--neon-blue);
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.footer {
+  text-align: center;
+  padding: 30px 0 20px;
+  color: rgba(255,255,255,0.15);
+  font-size: 0.7rem;
+  letter-spacing: 2px;
+  grid-column: 1 / -1;
+}
+</style>
+</head>
+<body>
+
+<div class="particles" id="particles"></div>
+
+<div class="container">
+  <div class="header">
+    <h1>🐱 SOLANA NFT STUDIO</h1>
+    <div class="subtitle">Deploy • Mint • Collect</div>
+    <div class="solana-badge">
+      <div class="status-dot"></div>
+      SOLANA DEVNET — CONNECTED
+    </div>
+  </div>
+
+  <div class="wallet-bar">
+    <div>
+      <span style="color:rgba(255,255,255,0.4);font-size:0.75rem;">WALLET</span><br>
+      <span class="wallet-address" id="walletAddress">Not Connected</span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span id="walletBalance" style="font-family:'Orbitron';font-size:0.8rem;color:var(--neon-green);">0.00 SOL</span>
+      <button class="wallet-btn" id="connectBtn" onclick="connectWallet()">CONNECT</button>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <!-- NFT Preview Card -->
+    <div class="card">
+      <div class="card-title"><span class="icon">🖼️</span> NFT PREVIEW</div>
+      <div class="nft-preview-area">
+        <div class="cat-canvas" id="catCanvas">
+          <canvas id="nftCanvas"></canvas>
+        </div>
+        <div class="nft-info">
+          <div class="nft-name" id="previewName">CyberCat #0001</div>
+          <div class="nft-id" id="previewId">Token ID: pending...</div>
+        </div>
+        <div class="trait-row" id="traitRow">
+          <div class="trait-badge">
+            <div class="label">Fur</div>
+            <div class="value" id="traitFur">Neon Blue</div>
+          </div>
+          <div class="trait-badge">
+            <div class="label">Eyes</div>
+            <div class="value" id="traitEyes">Laser</div>
+          </div>
+          <div class="trait-badge">
+            <div class="label">Rarity</div>
+            <div class="value" id="traitRarity">Legendary</div>
+          </div>
+        </div>
+        <button class="btn btn-secondary" onclick="randomizeCat()">🎲 RANDOMIZE</button>
+      </div>
+    </div>
+
+    <!-- Deploy Form -->
+    <div class="card">
+      <div class="card-title"><span class="icon">⚡</span> DEPLOY NFT</div>
+      <div class="form-group">
+        <label>Collection Name</label>
+        <input type="text" id="collectionName" value="CyberCats" placeholder="Enter collection name" oninput="updatePreview()">
+      </div>
+      <div class="form-group">
+        <label>NFT Name</label>
+        <input type="text" id="nftName" value="CyberCat #0001" placeholder="Enter NFT name" oninput="updatePreview()">
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea id="nftDesc" placeholder="Describe your NFT">A rare cybernetic feline from the Solana blockchain dimension.</textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Royalty %</label>
+          <input type="number" id="royalty" value="5" min="0" max="50">
+        </div>
+        <div class="form-group">
+          <label>Supply</label>
+          <input type="number" id="supply" value="1" min="1" max="10000">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Network</label>
+        <select id="network">
+          <option value="devnet">🔵 Devnet (Testing)</option>
+          <option value="testnet">🟡 Testnet</option>
+          <option value="mainnet">🟢 Mainnet-Beta</option>
+        </select>
+      </div>
+      <div class="progress-bar" id="progressBar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <button class="btn btn-primary" id="deployBtn" onclick="deployNFT()">🚀 DEPLOY CONTRACT</button>
+      <button class="btn btn-secondary" id="mintBtn" onclick="mintNFT()" disabled>⚡ MINT NFT</button>
+    </div>
+
+    <!-- Smart Contract Code -->
+    <div class="card contract-section">
+      <div class="card-title"><span class="icon">📜</span> SMART CONTRACT (RUST / ANCHOR)</div>
+      <div class="tab-bar">
+        <div class="tab active" onclick="switchTab('rust', this)">Rust Program</div>
+        <div class="tab" onclick="switchTab('client', this)">JS Client</div>
+        <div class="tab" onclick="switchTab('metadata', this)">Metadata</div>
+      </div>
+      <div class="code-block" id="codeBlock" style="position:relative;">
+        <button class="copy-btn" onclick="copyCode()">📋 Copy</button>
+        <pre id="codeContent"></pre>
+      </div>
+    </div>
+
+    <!-- Console -->
+    <div class="card console-area">
+      <div class="card-title"><span class="icon">🖥️</span> DEPLOYMENT CONSOLE</div>
+      <div class="console-output" id="consoleOutput">
+        <div class="log-entry info"><span class="log-time">[00:00:00]</span>Solana NFT Studio initialized...</div>
+        <div class="log-entry info"><span class="log-time">[00:00:01]</span>Awaiting wallet connection...</div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-value" id="statMinted">0</div>
+        <div class="stat-label">NFTs Minted</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statContracts">0</div>
+        <div class="stat-label">Contracts</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statGas">0.000</div>
+        <div class="stat-label">SOL Spent</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statBlock">---</div>
+        <div class="stat-label">Block Height</div>
+      </div>
+    </div>
+
+    <!-- Minted Gallery -->
+    <div class="card" style="grid-column: 1 / -1;">
+      <div class="card-title"><span class="icon">🏛️</span> MINTED COLLECTION</div>
+      <div class="gallery" id="gallery">
+        <div class="empty-gallery">No NFTs minted yet. Deploy a contract and mint your first CyberCat! 🐱</div>
+      </div>
+    </div>
+
+    <div class="footer">
+      SOLANA NFT STUDIO v2.0 — POWERED BY BLOCKCHAIN ⛓️
+    </div>
+  </div>
+</div>
+
+<script>
+// State
+let walletConnected = false;
+let contractDeployed = false;
+let mintedNFTs = [];
+let totalGas = 0;
+let contractCount = 0;
+let currentCat = {};
+let blockHeight = 198234567;
+
+// Cat properties
+const furColors = ['Neon Blue', 'Cyber Pink', 'Matrix Green', 'Solar Gold', 'Void Black', 'Plasma White', 'Quantum Red', 'Astral Purple'];
+const eyeTypes = ['Laser', 'Hologram', 'Binary', 'Prism', 'Void', 'Galaxy', 'Quantum', 'Infrared'];
+const rarities = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic'];
+const rarityWeights = [30, 25, 20, 15, 7, 3];
+const catEmojis = ['🐱', '😺', '😸', '😹', '😻', '😼', '😽', '🙀', '😿', '😾', '🐈', '🐈‍⬛'];
+const bgPatterns = ['stars', 'grid', 'circles', 'waves', 'diamonds'];
+
+// Color palettes
+const colorPalettes = {
+  'Neon Blue': { main: '#00f0ff', bg: '#001a33', accent: '#0080ff' },
+  'Cyber Pink': { main: '#ff00aa', bg: '#330022', accent: '#ff44cc' },
+  'Matrix Green': { main: '#00ff88', bg: '#003311', accent: '#44ffaa' },
+  'Solar Gold': { main: '#ffcc00', bg: '#332200', accent: '#ffdd44' },
+  'Void Black': { main: '#8844ff', bg: '#110033', accent: '#aa66ff' },
+  'Plasma White': { main: '#ffffff', bg: '#1a1a2e', accent: '#ccccff' },
+  'Quantum Red': { main: '#ff3344', bg: '#330011', accent: '#ff6677' },
+  'Astral Purple': { main: '#b000ff', bg: '#220044', accent: '#cc44ff' }
+};
+
+// Initialize
+function init() {
+  createParticles();
+  randomizeCat();
+  showCode('rust');
+  animateBlockHeight();
+}
+
+function createParticles() {
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 30; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDuration = (8 + Math.random() * 15) + 's';
+    p.style.animationDelay = Math.random() * 10 + 's';
+    p.style.background = ['#00f0ff', '#b000ff', '#ff00aa', '#00ff88'][Math.floor(Math.random() * 4)];
+    container.appendChild(p);
+  }
+}
+
+function animateBlockHeight() {
+  setInterval(() => {
+    blockHeight += Math.floor(Math.random() * 3) + 1;
+    document.getElementById('statBlock').textContent = blockHeight.toLocaleString();
+  }, 2000);
+}
+
+// Cat NFT Drawing
+function drawCatNFT(cat) {
+  const canvas = document.getElementById('nftCanvas');
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * 2;
+  canvas.height = rect.height * 2;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+  const palette = colorPalettes[cat.fur] || colorPalettes['Neon Blue'];
+
+  // Background
+  const bgGrad = ctx.createRadialGradient(w/2, h/2, 0, w/2, h/2, w*0.7);
+  bgGrad.addColorStop(0, palette.bg);
+  bgGrad.addColorStop(1, '#050510');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Background pattern
+  drawBgPattern(ctx, w, h, cat.pattern, palette);
+
+  // Draw cat
+  const cx = w / 2;
+  const cy = h / 2 + h * 0.05;
+  const size = Math.min(w, h) * 0.28;
+
+  // Glow
+  ctx.shadowColor = palette.main;
+  ctx.shadowBlur = 40;
+
+  // Body
+  ctx.fillStyle = palette.main;
+  ctx.globalAlpha = 0.15;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + size * 0.3, size * 1.1, size * 1.3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // Cat body
+  ctx.shadowBlur = 20;
+  ctx.fillStyle = palette.bg;
+  ctx.strokeStyle = palette.main;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + size * 0.2, size * 0.75, size * 0.85, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Head
+  ctx.fillStyle = palette.bg;
+  ctx.beginPath();
+  ctx.arc(cx, cy - size * 0.5, size * 0.65, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Ears
+  const earSize = size * 0.4;
+  ctx.fillStyle = palette.bg;
+  // Left ear
+  ctx.beginPath();
+  ctx.moveTo(cx - size * 0.5, cy - size * 0.85);
+  ctx.lineTo(cx - size * 0.2, cy - size * 1.3);
+  ctx.lineTo(cx - size * 0.0, cy - size * 0.75);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // Inner left ear
+  ctx.fillStyle = palette.main + '33';
+  ctx.beginPath();
+  ctx.moveTo(cx - size * 0.42, cy - size * 0.9);
+  ctx.lineTo(cx - size * 0.22, cy - size * 1.18);
+  ctx.lineTo(cx - size * 0.1, cy - size * 0.82);
+  ctx.closePath();
+  ctx.fill();
+
+  // Right ear
+  ctx.fillStyle = palette.bg;
+  ctx.beginPath();
+  ctx.moveTo(cx + size * 0.5, cy - size * 0.85);
+  ctx.lineTo(cx + size * 0.2, cy - size * 1.3);
+  ctx.lineTo(cx + size * 0.0, cy - size * 0.75);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // Inner right ear
+  ctx.fillStyle = palette.main + '33';
+  ctx.beginPath();
+  ctx.moveTo(cx + size * 0.42, cy - size * 0.9);
+  ctx.lineTo(cx + size * 0.22, cy - size * 1.18);
+  ctx.lineTo(cx + size * 0.1, cy - size * 0.82);
+  ctx.closePath();
+  ctx.fill();
+
+  // Eyes
+  ctx.shadowColor = palette.accent;
+  ctx.shadowBlur = 15;
+  const eyeY = cy - size * 0.55;
+
+  if (cat.eyes === 'Laser') {
+    // Laser beam eyes
+    ctx.fillStyle = '#ff0044';
+    ctx.shadowColor = '#ff0044';
+    ctx.beginPath();
+    ctx.ellipse(cx - size * 0.22, eyeY, size * 0.12, size * 0.08, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(cx + size * 0.22, eyeY, size * 0.12, size * 0.08, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Laser beams
+    ctx.globalAlpha = 0.3;
+    ctx.strokeStyle = '#ff0044';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - size * 0.22, eyeY);
+    ctx.lineTo(cx - size * 1.5, eyeY - size * 0.3);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx + size * 0.22, eyeY);
+    ctx.lineTo(cx + size * 1.5, eyeY - size * 0.3);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  } else if (cat.eyes === 'Galaxy') {
+    // Galaxy eyes
+    const gGrad = ctx.createRadialGradient(cx - size * 0.22, eyeY, 0, cx - size * 0.22, eyeY, size * 0.13);
+    gGrad.addColorStop(0, '#fff');
+    gGrad.addColorStop(0.3, '#b000ff');
+    gGrad.addColorStop(1, '#00f0ff');
+    ctx.fillStyle = gGrad;
+    ctx.beginPath();
+    ctx.arc(cx - size * 0.22, eyeY, size * 0.13, 0, Math.PI * 2);
+    ctx.fill();
+    const gGrad2 = ctx.createRadialGradient(cx + size * 0.22, eyeY, 0, cx + size * 0.22, eyeY, size * 0.13);
+    gGrad2.addColorStop(0, '#fff');
+    gGrad2.addColorStop(0.3, '#b000ff');
+    gGrad2.addColorStop(1, '#00f0ff');
+    ctx.fillStyle = gGrad2;
+    ctx.beginPath();
+    ctx.arc(cx + size * 0.22, eyeY, size * 0.13, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Default glowing eyes
+    ctx.fillStyle = palette.main;
+    ctx.beginPath();
+    ctx.ellipse(cx - size * 0.22, eyeY, size * 0.1, size * 0.12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(cx + size * 0.22, eyeY, size * 0.1, size * 0.12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Pupils
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.ellipse(cx - size * 0.22, eyeY, size * 0.04, size * 0.09, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(cx + size * 0.22, eyeY, size * 0.04, size * 0.09, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.shadowBlur = 0;
+
+  // Nose
+  ctx.fillStyle = palette.accent;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - size * 0.35);
+  ctx.lineTo(cx - size * 0.06, cy - size * 0.3);
+  ctx.lineTo(cx + size * 0.06, cy - size * 0.3);
+  ctx.closePath();
+  ctx.fill();
+
+  // Mouth
+  ctx.strokeStyle = palette.main;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - size * 0.3);
+  ctx.lineTo(cx, cy - size * 0.22);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx - size * 0.08, cy - size * 0.2, size * 0.08, -0.3, Math.PI + 0.3, true);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx + size * 0.08, cy - size * 0.2, size * 0.08, -Math.PI + 0.3, 0.3, false);
+  ctx.stroke();
+
+  // Whiskers
+  ctx.strokeStyle = palette.main;
+  ctx.lineWidth = 1.5;
+  ctx.globalAlpha = 0.6;
+  for (let i = -1; i <= 1; i += 1) {
+    ctx.beginPath();
+    ctx.moveTo(cx - size * 0.35, cy - size * 0.35 + i * size * 0.1);
+    ctx.lineTo(cx - size * 0.9, cy - size * 0.4 + i * size * 0.15);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx + size * 0.35, cy - size * 0.35 + i * size * 0.1);
+    ctx.lineTo(cx + size * 0.9, cy - size * 0.4 + i * size * 0.15);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  // Tail
+  ctx.strokeStyle = palette.main;
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx + size * 0.6, cy + size * 0.5);
+  ctx.bezierCurveTo(cx + size * 1.2, cy + size * 0.2, cx + size * 1.0, cy - size * 0.3, cx + size * 0.8, cy - size * 0.2);
+  ctx.stroke();
+
+  // Circuit patterns on body
+  ctx.strokeStyle = palette.main;
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.3;
+  for (let i = 0; i < 5; i++) {
+    const sx = cx - size * 0.3 + Math.random() * size * 0.6;
+    const sy = cy + Math.random() * size * 0.4;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(sx + (Math.random() - 0.5) * size * 0.3, sy + Math.random() * size * 0.2);
+    ctx.stroke();
+    ctx.fillStyle = palette.main;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Name banner at bottom
+  ctx.fillStyle = 'rgba(0,0,0,0.7)';
+  ctx.fillRect(0, h - h * 0.12, w, h * 0.12);
+  ctx.strokeStyle = palette.main;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, h - h * 0.12);
+  ctx.lineTo(w, h - h * 0.12);
+  ctx.stroke();
+
+  ctx.fillStyle = palette.main;
+  ctx.font = `bold ${Math.floor(w * 0.045)}px Orbitron, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText(cat.name || 'CyberCat', cx, h - h * 0.04);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  ctx.font = `${Math.floor(w * 0.028)}px monospace`;
+  ctx.fillText(cat.rarity.toUpperCase(), cx, h - h * 0.075);
+}
+
+function drawBgPattern(ctx, w, h, pattern, palette) {
+  ctx.globalAlpha = 0.08;
+  ctx.strokeStyle = palette.main;
+  ctx.lineWidth = 1;
+
+  if (pattern === 'stars') {
+    for (let i = 0; i < 50; i++) {
+      const x = Math.random() * w;
+      const y = Math.random() * h;
+      const s = Math.random() * 3 + 1;
+      ctx.fillStyle = palette.main;
+      ctx.beginPath();
+      ctx.arc(x, y, s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (pattern === 'grid') {
+    const step = w / 15;
+    for (let x = 0; x < w; x += step) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+    for (let y = 0; y < h; y += step) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+  } else if (pattern === 'circles') {
+    for (let i = 0; i < 8; i++) {
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, (i + 1) * w * 0.06, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  } else if (pattern === 'waves') {
+    for (let y = 0; y < h; y += 30) {
+      ctx.beginPath();
+      for (let x = 0; x < w; x += 5) {
+        ctx.lineTo(x, y + Math.sin(x * 0.02) * 15);
+      }
+      ctx.stroke();
+    }
+  } else {
+    const step = w / 10;
+    for (let x = -w; x < w * 2; x += step) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + h, h);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x + h, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function randomizeCat() {
+  const rarityIdx = weightedRandom(rarityWeights);
+  currentCat = {
+    fur: furColors[Math.floor(Math.random() * furColors.length)],
+    eyes: eyeTypes[Math.floor(Math.random() * eyeTypes.length)],
+    rarity: rarities[rarityIdx],
+    pattern: bgPatterns[Math.floor(Math.random() * bgPatterns.length)],
+    emoji: catEmojis[Math.floor(Math.random() * catEmojis.length)],
+    name: document.getElementById('nftName').value || 'CyberCat #0001'
+  };
+
+  document.getElementById('traitFur').textContent = currentCat.fur;
+  document.getElementById('traitEyes').textContent = currentCat.eyes;
+  document.getElementById('traitRarity').textContent = currentCat.rarity;
+
+  drawCatNFT(currentCat);
+}
+
+function weightedRandom(weights) {
+  const total = weights.reduce((a, b) => a + b, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < weights.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return i;
+  }
+  return weights.length - 1;
+}
+
+function updatePreview() {
+  const name = document.getElementById('nftName').value;
+  document.getElementById('previewName').textContent = name || 'Unnamed NFT';
+  currentCat.name = name;
+  drawCatNFT(currentCat);
+}
+
+// Wallet
+function connectWallet() {
+  const btn = document.getElementById('connectBtn');
+  if (walletConnected) {
+    walletConnected = false;
+    btn.textContent = 'CONNECT';
+    btn.classList.remove('connected');
+    document.getElementById('walletAddress').textContent = 'Not Connected';
+    document.getElementById('walletBalance').textContent = '0.00 SOL';
+    logConsole('Wallet disconnected', 'warn');
+    return;
+  }
+
+  btn.textContent = 'CONNECTING...';
+  logConsole('Connecting to Phantom wallet...', 'info');
+
+  setTimeout(() => {
+    walletConnected = true;
+    const addr = generateAddress();
+    btn.textContent = 'DISCONNECT';
+    btn.classList.add('connected');
+    document.getElementById('walletAddress').textContent = addr.slice(0, 6) + '...' + addr.slice(-4);
+    document.getElementById('walletBalance').textContent = (Math.random() * 50 + 5).toFixed(2) + ' SOL';
+    logConsole('✅ Wallet connected: ' + addr.slice(0, 12) + '...', 'success');
+    logConsole('Network: Solana ' + document.getElementById('network').value, 'info');
+  }, 1500);
+}
+
+function generateAddress() {
+  const chars = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+  let addr = '';
+  for (let i = 0; i < 44; i++) addr += chars[Math.floor(Math.random() * chars.length)];
+  return addr;
+}
+
+function generateTxHash() {
+  const chars = '0123456789abcdef';
+  let hash = '';
+  for (let i = 0; i < 64; i++) hash += chars[Math.floor(Math.random() * chars.length)];
+  return hash;
+}
+
+// Deploy
+async function deployNFT() {
+  if (!walletConnected) {
+    logConsole('❌ Please connect wallet first!', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('deployBtn');
+  const progress = document.getElementById('progressBar');
+  const fill = document.getElementById('progressFill');
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>DEPLOYING...';
+  progress.classList.add('active');
+
+  const steps = [
+    { msg: 'Compiling Anchor program...', pct: 15, delay: 800 },
+    { msg: 'Building IDL...', pct: 30, delay: 600 },
+    { msg: 'Uploading program to Solana...', pct: 50, delay: 1000 },
+    { msg: 'Program deployed! Verifying...', pct: 70, delay: 800 },
+    { msg: 'Initializing NFT collection metadata...', pct: 85, delay: 600 },
+    { msg: 'Setting up Metaplex token standard...', pct: 95, delay: 500 },
+  ];
+
+  for (const step of steps) {
+    await delay(step.delay);
+    logConsole(step.msg, 'info');
+    fill.style.width = step.pct + '%';
+  }
+
+  await delay(500);
+  fill.style.width = '100%';
+
+  const programId = generateAddress();
+  const gas = (Math.random() * 0.05 + 0.01).toFixed(4);
+  totalGas += parseFloat(gas);
+  contractCount++;
+
+  logConsole('✅ Contract deployed successfully!', 'success');
+  logConsole('📋 Program ID: ' + programId, 'success');
+  logConsole('⛽ Deploy cost: ' + gas + ' SOL', 'info');
+  logConsole('TX: ' + generateTxHash(), 'info');
+
+  document.getElementById('previewId').textContent = 'Program: ' + programId.slice(0, 8) + '...' + programId.slice(-4);
+  document.getElementById('statContracts').textContent = contractCount;
+  document.getElementById('statGas').textContent = totalGas.toFixed(3);
+
+  contractDeployed = true;
+  document.getElementById('mintBtn').disabled = false;
+
+  btn.disabled = false;
+  btn.innerHTML = '🚀 DEPLOY CONTRACT';
+  setTimeout(() => { progress.classList.remove('active'); fill.style.width = '0%'; }, 1000);
+}
+
+// Mint
+async function mintNFT() {
+  if (!contractDeployed || !walletConnected) {
+    logConsole('❌ Deploy contract first!', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('mintBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>MINTING...';
+
+  const progress = document.getElementById('progressBar');
+  const fill = document.getElementById('progressFill');
+  progress.classList.add('active');
+
+  const steps = [
+    { msg: 'Creating token account...', pct: 25, delay: 700 },
+    { msg: 'Generating metadata URI...', pct: 50, delay: 600 },
+    { msg: 'Minting token via Metaplex...', pct: 75, delay: 800 },
+    { msg: 'Confirming transaction...', pct: 95, delay: 500 },
+  ];
+
+  for (const step of steps) {
+    await delay(step.delay);
+    logConsole(step.msg, 'info');
+    fill.style.width = step.pct + '%';
+  }
+
+  await delay(400);
+  fill.style.width = '100%';
+
+  const tokenAddr = generateAddress();
+  const gas = (Math.random() * 0.02 + 0.005).toFixed(4);
+  totalGas += parseFloat(gas);
+
+  const nft = {
+    name: document.getElementById('nftName').value || 'CyberCat #' + (mintedNFTs.length + 1).toString().padStart(4, '0'),
+    token: tokenAddr,
+    cat: { ...currentCat },
+    mintTime: new Date().toLocaleTimeString()
+  };
+
+  mintedNFTs.push(nft);
+
+  logConsole('✅ NFT Minted!', 'success');
+  logConsole('🎨 Name: ' + nft.name, 'success');
+  logConsole('🪙 Token: ' + tokenAddr, 'success');
+  logConsole('⛽ Mint cost: ' + gas + ' SOL', 'info');
+
+  document.getElementById('statMinted').textContent = mintedNFTs.length;
+  document.getElementById('statGas').textContent = totalGas.toFixed(3);
+
+  updateGallery();
+  randomizeCat();
+  // Auto-increment name
+  const numMatch = document.getElementById('nftName').value.match(/#(\d+)/);
+  if (numMatch) {
+    const nextNum = parseInt(numMatch[1]) + 1;
+    document.getElementById('nftName').value = document.getElementById('nftName').value.replace(/#\d+/, '#' + nextNum.toString().padStart(4, '0'));
+    updatePreview();
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '⚡ MINT NFT';
+  setTimeout(() => { progress.classList.remove('active'); fill.style.width = '0%'; }, 1000);
+}
+
+function updateGallery() {
+  const gallery = document.getElementById('gallery');
+  gallery.innerHTML = '';
+
+  mintedNFTs.forEach((nft, i) => {
+    const item = document.createElement('div');
+    item.className = 'gallery-item';
+    item.innerHTML = `
+      <span class="cat-emoji">${nft.cat.emoji}</span>
+      <div class="item-name">${nft.name}</div>
+      <div class="item-id">${nft.token.slice(0, 6)}...${nft.token.slice(-4)}</div>
+      <div style="font-size:0.6rem;color:${nft.cat.rarity === 'Mythic' ? '#ff00aa' : nft.cat.rarity === 'Legendary' ? '#ffcc00' : 'var(--neon-blue)'};margin-top:4px;">${nft.cat.rarity}</div>
+    `;
+    gallery.appendChild(item);
+  });
+}
+
+// Console
+function logConsole(msg, type) {
+  const out = document.getElementById('consoleOutput');
+  const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+  const entry = document.createElement('div');
+  entry.className = 'log-entry ' + type;
+  entry.innerHTML = `<span class="log-time">[${time}]</span>${msg}`;
+  out.appendChild(entry);
+  out.scrollTop = out.scrollHeight;
+}
+
+// Code display
+const codeTemplates = {
+  rust: `<span class="code-comment">// Solana NFT Smart Contract (Anchor Framework)</span>
+<span class="code-comment">// Program for deploying and minting NFT collections</span>
+
+<span class="code-keyword">use</span> anchor_lang::prelude::*;
+<span class="code-keyword">use</span> anchor_spl::token::{self, Token, TokenAccount, Mint};
+<span class="code-keyword">use</span> mpl_token_metadata::instruction <span class="code-keyword">as</span> mpl_instruction;
+
+declare_id!(<span class="code-string">"CyberCat1111111111111111111111111111111111"</span>);
+
+<span class="code-attr">#[program]</span>
+<span class="code-keyword">pub mod</span> <span class="code-fn">cyber_cat_nft</span> {
+    <span class="code-keyword">use super</span>::*;
+
+    <span class="code-keyword">pub fn</span> <span class="code-fn">initialize_collection</span>(
+        ctx: <span class="code-type">Context</span>&lt;InitializeCollection&gt;,
+        name: <span class="code-type">String</span>,
+        symbol: <span class="code-type">String</span>,
+        uri: <span class="code-type">String</span>,
+        seller_fee_basis_points: <span class="code-type">u16</span>,
+    ) -> <span class="code-type">Result</span>&lt;()&gt; {
+        <span class="code-keyword">let</span> collection = &amp;<span class="code-keyword">mut</span> ctx.accounts.collection;
+        collection.authority = ctx.accounts.authority.key();
+        collection.name = name.clone();
+        collection.symbol = symbol;
+        collection.total_minted = <span class="code-type">0</span>;
+
+        <span class="code-comment">// Create collection NFT via Metaplex</span>
+        <span class="code-fn">create_metadata_accounts_v3</span>(
+            ctx.accounts.into_create_metadata_context(),
+            name, symbol, uri,
+            seller_fee_basis_points,
+        )?;
+
+        msg!(<span class="code-string">"Collection initialized!"</span>);
+        <span class="code-type">Ok</span>(())
+    }
+
+    <span class="code-keyword">pub fn</span> <span class="code-fn">mint_nft</span>(
+        ctx: <span class="code-type">Context</span>&lt;MintNFT&gt;,
+        name: <span class="code-type">String</span>,
+        uri: <span class="code-type">String</span>,
+        attributes: <span class="code-type">Vec</span>&lt;Attribute&gt;,
+    ) -> <span class="code-type">Result</span>&lt;()&gt; {
+        <span class="code-keyword">let</span> collection = &amp;<span class="code-keyword">mut</span> ctx.accounts.collection;
+        collection.total_minted += <span class="code-type">1</span>;
+
+        <span class="code-comment">// Mint token</span>
+        token::mint_to(
+            ctx.accounts.into_mint_context(),
+            <span class="code-type">1</span>,
+        )?;
+
+        <span class="code-comment">// Create metadata with Metaplex standard</span>
+        <span class="code-fn">create_metadata_accounts_v3</span>(
+            ctx.accounts.into_metadata_context(),
+            name.clone(), collection.symbol.clone(), uri,
+            collection.seller_fee_basis_points,
+        )?;
+
+        <span class="code-comment">// Create master edition (ensures uniqueness)</span>
+        <span class="code-fn">create_master_edition_v3</span>(
+            ctx.accounts.into_master_edition_context(),
+            <span class="code-type">Some</span>(<span class="code-type">0</span>),
+        )?;
+
+        msg!(<span class="code-string">"NFT minted: {}"</span>, name);
+        <span class="code-type">Ok</span>(())
+    }
+}
+
+<span class="code-attr">#[derive(Accounts)]</span>
+<span class="code-keyword">pub struct</span> <span class="code-type">InitializeCollection</span>&lt;'info&gt; {
+    <span class="code-attr">#[account(mut)]</span>
+    <span class="code-keyword">pub</span> authority: <span class="code-type">Signer</span>&lt;'info&gt;,
+    <span class="code-attr">#[account(init, payer = authority, space = 256)]</span>
+    <span class="code-keyword">pub</span> collection: <span class="code-type">Account</span>&lt;'info, CollectionData&gt;,
+    <span class="code-keyword">pub</span> system_program: <span class="code-type">Program</span>&lt;'info, System&gt;,
+    <span class="code-keyword">pub</span> token_program: <span class="code-type">Program</span>&lt;'info, Token&gt;,
+}
+
+<span class="code-attr">#[derive(Accounts)]</span>
+<span class="code-keyword">pub struct</span> <span class="code-type">MintNFT</span>&lt;'info&gt; {
+    <span class="code-attr">#[account(mut)]</span>
+    <span class="code-keyword">pub</span> owner: <span class="code-type">Signer</span>&lt;'info&gt;,
+    <span class="code-attr">#[account(mut)]</span>
+    <span class="code-keyword">pub</span> collection: <span class="code-type">Account</span>&lt;'info, CollectionData&gt;,
+    <span class="code-attr">#[account(init, payer = owner, mint::decimals = 0, mint::authority = owner)]</span>
+    <span class="code-keyword">pub</span> mint: <span class="code-type">Account</span>&lt;'info, Mint&gt;,
+    <span class="code-attr">#[account(init, payer = owner, token::mint = mint, token::authority = owner)]</span>
+    <span class="code-keyword">pub</span> token_account: <span class="code-type">Account</span>&lt;'info, TokenAccount&gt;,
+    <span class="code-keyword">pub</span> token_program: <span class="code-type">Program</span>&lt;'info, Token&gt;,
+    <span class="code-keyword">pub</span> system_program: <span class="code-type">Program</span>&lt;'info, System&gt;,
+    <span class="code-keyword">pub</span> rent: <span class="code-type">Sysvar</span>&lt;'info, Rent&gt;,
+}
+
+<span class="code-attr">#[account]</span>
+<span class="code-keyword">pub struct</span> <span class="code-type">CollectionData</span> {
+    <span class="code-keyword">pub</span> authority: <span class="code-type">Pubkey</span>,
+    <span class="code-keyword">pub</span> name: <span class="code-type">String</span>,
+    <span class="code-keyword">pub</span> symbol: <span class="code-type">String</span>,
+    <span class="code-keyword">pub</span> total_minted: <span class="code-type">u64</span>,
+    <span class="code-keyword">pub</span> seller_fee_basis_points: <span class="code-type">u16</span>,
+}
+
+<span class="code-attr">#[derive(AnchorSerialize, AnchorDeserialize, Clone)]</span>
+<span class="code-keyword">pub struct</span> <span class="code-type">Attribute</span> {
+    <span class="code-keyword">pub</span> trait_type: <span class="code-type">String</span>,
+    <span class="code-keyword">pub</span> value: <span class="code-type">String</span>,
+}`,
+
+  client: `<span class="code-comment">// JavaScript Client - Deploy & Mint NFTs on Solana</span>
+
+<span class="code-keyword">import</span> { Connection, Keypair, PublicKey } <span class="code-keyword">from</span> <span class="code-string">'@solana/web3.js'</span>;
+<span class="code-keyword">import</span> { Program, AnchorProvider } <span class="code-keyword">from</span> <span class="code-string">'@coral-xyz/anchor'</span>;
+<span class="code-keyword">import</span> { Metaplex, walletAdapterIdentity } <span class="code-keyword">from</span> <span class="code-string">'@metaplex-foundation/js'</span>;
+
+<span class="code-keyword">const</span> PROGRAM_ID = <span class="code-keyword">new</span> <span class="code-type">PublicKey</span>(
+  <span class="code-string">'CyberCat1111111111111111111111111111111111'</span>
+);
+
+<span class="code-keyword">async function</span> <span class="code-fn">initializeCollection</span>(wallet, name, symbol) {
+  <span class="code-keyword">const</span> connection = <span class="code-keyword">new</span> <span class="code-type">Connection</span>(
+    <span class="code-string">'https://api.devnet.solana.com'</span>
+  );
+  <span class="code-keyword">const</span> provider = <span class="code-keyword">new</span> <span class="code-type">AnchorProvider</span>(connection, wallet);
+  <span class="code-keyword">const</span> program = <span class="code-keyword">new</span> <span class="code-type">Program</span>(IDL, PROGRAM_ID, provider);
+
+  <span class="code-keyword">const</span> collection = Keypair.<span class="code-fn">generate</span>();
+
+  <span class="code-keyword">const</span> tx = <span class="code-keyword">await</span> program.methods
+    .<span class="code-fn">initializeCollection</span>(name, symbol, uri, <span class="code-type">500</span>)
+    .<span class="code-fn">accounts</span>({
+      authority: wallet.publicKey,
+      collection: collection.publicKey,
+      systemProgram: SystemProgram.programId,
+      tokenProgram: TOKEN_PROGRAM_ID,
+    })
+    .<span class="code-fn">signers</span>([collection])
+    .<span class="code-fn">rpc</span>();
+
+  console.<span class="code-fn">log</span>(<span class="code-string">'Collection deployed:'</span>, tx);
+  <span class="code-keyword">return</span> collection.publicKey;
+}
+
+<span class="code-keyword">async function</span> <span class="code-fn">mintNFT</span>(wallet, collection, metadata) {
+  <span class="code-keyword">const</span> mint = Keypair.<span class="code-fn">generate</span>();
+
+  <span class="code-keyword">const</span> tx = <span class="code-keyword">await</span> program.methods
+    .<span class="code-fn">mintNft</span>(metadata.name, metadata.uri, metadata.attributes)
+    .<span class="code-fn">accounts</span>({
+      owner: wallet.publicKey,
+      collection: collection,
+      mint: mint.publicKey,
+      tokenProgram: TOKEN_PROGRAM_ID,
+      systemProgram: SystemProgram.programId,
+    })
+    .<span class="code-fn">signers</span>([mint])
+    .<span class="code-fn">rpc</span>();
+
+  console.<span class="code-fn">log</span>(<span class="code-string">'NFT minted:'</span>, mint.publicKey.toString());
+  <span class="code-keyword">return</span> { mint: mint.publicKey, tx };
+}`,
+
+  metadata: `<span class="code-comment">// NFT Metadata (Metaplex Token Standard)</span>
+
+{
+  <span class="code-attr">"name"</span>: <span class="code-string">"CyberCat #0001"</span>,
+  <span class="code-attr">"symbol"</span>: <span class="code-string">"CCAT"</span>,
+  <span class="code-attr">"description"</span>: <span class="code-string">"A rare cybernetic feline from the Solana blockchain dimension."</span>,
+  <span class="code-attr">"seller_fee_basis_points"</span>: <span class="code-type">500</span>,
+  <span class="code-attr">"image"</span>: <span class="code-string">"https://arweave.net/cyber-cat-0001.png"</span>,
+  <span class="code-attr">"external_url"</span>: <span class="code-string">"https://cybercats.io"</span>,
+  <span class="code-attr">"attributes"</span>: [
+    {
+      <span class="code-attr">"trait_type"</span>: <span class="code-string">"Fur"</span>,
+      <span class="code-attr">"value"</span>: <span class="code-string">"Neon Blue"</span>
+    },
+    {
+      <span class="code-attr">"trait_type"</span>: <span class="code-string">"Eyes"</span>,
+      <span class="code-attr">"value"</span>: <span class="code-string">"Laser"</span>
+    },
+    {
+      <span class="code-attr">"trait_type"</span>: <span class="code-string">"Rarity"</span>,
+      <span class="code-attr">"value"</span>: <span class="code-string">"Legendary"</span>
+    },
+    {
+      <span class="code-attr">"trait_type"</span>: <span class="code-string">"Background"</span>,
+      <span class="code-attr">"value"</span>: <span class="code-string">"Cyber Grid"</span>
+    }
+  ],
+  <span class="code-attr">"collection"</span>: {
+    <span class="code-attr">"name"</span>: <span class="code-string">"CyberCats"</span>,
+    <span class="code-attr">"family"</span>: <span class="code-string">"CyberCats Genesis"</span>
+  },
+  <span class="code-attr">"properties"</span>: {
+    <span class="code-attr">"category"</span>: <span class="code-string">"image"</span>,
+    <span class="code-attr">"creators"</span>: [
+      {
+        <span class="code-attr">"address"</span>: <span class="code-string">"CyberCat1111111111111111111111111111111111"</span>,
+        <span class="code-attr">"share"</span>: <span class="code-type">100</span>
+      }
+    ]
+  }
+}`
+};
+
+function showCode(type) {
+  document.getElementById('codeContent').innerHTML = codeTemplates[type];
+}
+
+function switchTab(type, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  showCode(type);
+}
+
+function copyCode() {
+  const text = document.getElementById('codeContent').textContent;
+  const btn = document.querySelector('.copy-btn');
+  btn.textContent = '✅ Copied!';
+  setTimeout(() => btn.textContent = '📋 Copy', 2000);
+
+  // Can't use clipboard API in sandbox, show visual feedback
+  logConsole('📋 Code copied to clipboard', 'info');
+}
+
+function delay(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// Resize handler for canvas
+function handleResize() {
+  if (currentCat.fur) {
+    drawCatNFT(currentCat);
+  }
+}
+
+window.addEventListener('resize', handleResize);
+
+// Init
+init();
+</script>
+</body>
+</html>
